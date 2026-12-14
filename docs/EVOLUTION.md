@@ -1,6 +1,6 @@
 # Plano de Evolução — Sales-Profitability-Intelligence
 
-> Documento vivo, revisado semanalmente. Última revisão: 2026-12-07.
+> Documento vivo, revisado semanalmente. Última revisão: 2026-12-14.
 > Regra central: nenhuma mudança entra sem estar ligada a um objetivo desta página e sem manter ou melhorar as métricas da seção 2.
 
 ## 1. Identidade do projeto
@@ -11,9 +11,9 @@
   - Python ≥ 3.12 (CI em 3.12 e 3.13): pandas 3.0.6, Pandera 0.34.1, SQLAlchemy 2.1.9, psycopg 3.3.9, python-dotenv 1.2.4, jsonschema 4.26.0; pytest 9.1.1, pytest-cov 7.1.0, Ruff 0.16.10, mypy 2.4.1 + pandas-stubs 3.0.5 (`requirements.lock.txt`);
   - PostgreSQL 17 (`postgres:17-alpine` com digest) e pgAdmin 9 opcional (Docker Compose);
   - Power BI PBIP com páginas PBIR e modelo TMDL em `powerbi/project/`;
-  - `web/`: Next.js 16.5.0, React 19.3.1, Recharts 3, Tailwind CSS 4.3.5, TypeScript 5.9.3, ESLint 9.39.5 + `eslint-config-next` 16.5.0, Playwright 1.65.2, Prettier 3.10.2; Node 22 no CI e na Vercel (`nodeVersion` 22.x, conferido em 2026-11-30).
+  - `web/`: Next.js 16.5.1, React 19.3.1, Recharts 3, Tailwind CSS 4.3.5, TypeScript 5.9.3, ESLint 9.39.5 + `eslint-config-next` 16.5.1, Playwright 1.66.0, Prettier 3.10.3; Node 22 no CI e na Vercel (`nodeVersion` 22.x, conferido em 2026-11-30).
 - **Gerenciador de pacotes:** pip com `requirements.lock.txt` (pins exatos; `requirements.txt` com faixas) e npm (`web/package-lock.json`, ranges com `^` no `package.json`).
-- **Deploy:** Vercel, projeto `inteligence-bi`, Root Directory `web`; produção em https://inteligence-bi-tau.vercel.app (README, `docs/web-release.md`). Visibilidade **pública** segundo a API do GitHub em 2026-12-07 (as revisões anteriores registravam privado; ver seção 9). CI do GitHub só sob demanda (`workflow_dispatch`) desde 2026-11-06, por decisão FinOps do dono.
+- **Deploy:** Vercel, projeto `inteligence-bi`, Root Directory `web`; produção em https://inteligence-bi-tau.vercel.app (README, `docs/web-release.md`). Visibilidade **pública** segundo a API do GitHub em 2026-12-07 e 2026-12-14 (as revisões anteriores registravam privado; ver seção 9). CI do GitHub só sob demanda (`workflow_dispatch`) desde 2026-11-06, por decisão FinOps do dono.
 - **Estrutura:**
   - `src/` — `ingestion`, `validation` (Pandera, qualidade, reconciliação), `transformation` (dimensões, vendas, métricas financeiras), `database` (conexão, loader, lease de sessão), `analytics` (insights, simulador, publicação recuperável, export web), `pipeline.py`;
   - `sql/` — DDL e views analíticas; `scripts/` — gerador de dados, DDL, Power BI, export web, checagens;
@@ -27,20 +27,21 @@
 
 | Verificação | Comando | Resultado | Data |
 | --- | --- | --- | --- |
-| Instalação | `python3.13 -m venv .venv && pip install -r requirements.lock.txt` · `npm ci` (Node 22.23.5, npm 10.9.9; lock atualizado com npm 11.21.3) | PASS · PASS | 2026-12-07 |
-| Lint | `ruff check .` · `ruff format --check .` · `npm run lint` · `npm run format:check` | PASS · PASS (86 arquivos) · PASS · PASS | 2026-12-07 |
-| Typecheck | `npm run typecheck` · `mypy` | PASS · PASS (0 erros em 24 arquivos de `src/`) | 2026-12-07 |
-| Testes | `pytest -m 'not integration' -q` · `-W error::DeprecationWarning` · `RUN_DB_TESTS=1 pytest` | 94 passando / 0 falhando (3.13) · 94 passando · integração não verificada neste ciclo (sem PostgreSQL local; último resultado 99 em 2026-11-30) | 2026-12-07 |
-| Cobertura | `pytest --cov=src` | 85% só com unitários (738 statements, 109 sem cobertura); 94% com integração medido em 2026-11-30 | 2026-12-07 |
-| Checagens de dados | `generate_source_ddl.py --check` | PASS | 2026-12-07 |
-| Testes e2e | `npm run test:e2e` | PASS, 8/8 (desktop + mobile), Google Chrome do sistema via `PLAYWRIGHT_CHANNEL=chrome` e build `next build --webpack` com fontes simuladas | 2026-12-07 |
-| Build | `npm run build` | PASS só com `next build --webpack` + `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` (Google Fonts bloqueado; com Turbopack o mock de fontes não resolve o módulo, igual ao ciclo anterior); build real a cargo do CI/Vercel | 2026-12-07 |
+| Instalação | `python3.13 -m venv .venv && pip install -r requirements.lock.txt` · `npm ci` (Node 22.23.5, npm 10.9.9; lock atualizado com npm 11.21.3 para preservar os campos `libc`) | PASS · PASS | 2026-12-14 |
+| Lint | `ruff check .` · `ruff format --check .` · `npm run lint` · `npm run format:check` | PASS · PASS (86 arquivos) · PASS · PASS | 2026-12-14 |
+| Typecheck | `npm run typecheck` · `mypy` | PASS · PASS (0 erros em 24 arquivos de `src/`) | 2026-12-14 |
+| Testes | `pytest -m 'not integration' -q -W error::DeprecationWarning` · `RUN_DB_TESTS=1 pytest` | 94 passando / 0 falhando (3.13) · 99 passando com integração em PostgreSQL 16 local descartável (papel com privilégios equivalentes ao do serviço do CI) | 2026-12-14 |
+| Cobertura | `pytest --cov=src` | 85% só com unitários (738 statements, 109 sem cobertura) · 94% com integração (47 sem cobertura) | 2026-12-14 |
+| Checagens de dados | `generate_source_ddl.py --check` | PASS | 2026-12-14 |
+| Testes e2e | `npm run test:e2e` | PASS, 8/8 (desktop + mobile), Google Chrome do sistema via `PLAYWRIGHT_CHANNEL=chrome` e build `next build --webpack` com fontes simuladas | 2026-12-14 |
+| Build | `npm run build` | PASS só com `next build --webpack` + `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` (Google Fonts bloqueado no ambiente); build real a cargo do CI/Vercel | 2026-12-14 |
 | Acessibilidade | axe-core 4.14.1 (WCAG 2.2 AA + best practices) em `/` e `/methodology`, 320/768/1280 px | 0 violações nas 6 combinações (não remedido neste ciclo) | 2026-11-23 |
 | Lighthouse mobile (local) | Lighthouse 13.6.0 em `next start` local, build com fontes simuladas | `/`: Perf 73 · A11y 100 · BP 96 · SEO 60; `/methodology`: 79 · 100 · 96 · 60 (não remedido neste ciclo) | 2026-11-23 |
-| Vulnerabilidades (audit) | `pip-audit -r requirements.lock.txt` · `npm audit` | Python 0 · web 0 (era 1 critical + 1 low, ambos só dev: `cross-spawn` e `minimatch`; fechados no lock em `1ae7034`); `--omit=dev` = 0 | 2026-12-07 |
-| CI no GitHub | API do GitHub (status do commit) | workflow só sob demanda, nenhum run de CI no ciclo; status do `a2b576f` = Vercel `success` | 2026-12-07 |
+| Vulnerabilidades (audit) | `pip-audit -r requirements.lock.txt` · `npm audit` | Python 0 · web 0 (árvore completa e `--omit=dev`) | 2026-12-14 |
+| CI no GitHub | API do GitHub (status do commit) | workflow só sob demanda, último run em 2026-11-23 (`success`); status do `d729210` = Vercel `success` | 2026-12-14 |
 
 Observações:
+- 2026-12-14: Next.js 16.5.1 (patch de 2026-12-07) e demais patches dentro dos ranges aplicados só no lock (B28). O release de segurança do Next.js anunciado para 2026-12-15 ainda não saiu nesta revisão (B26 segue aberto). Com `npm` 10 o `npm update` removia os campos `libc` do lock gerado pelo npm 11; a atualização foi refeita com npm 11.21.3, diff só de versões. Integração voltou a rodar fora do CI (99/99). B19 não executado: a meta exige medição em produção ou no CI, `*.vercel.app` está bloqueado no ambiente e o CI é sob demanda. B5 (smoke de produção) não verificável daqui pelo mesmo bloqueio.
 - 2026-12-07: a API do GitHub informa o repositório como **público**; as seções 1, 5 e 9 tratavam como privado. Os 5 rascunhos de B2 e o link de `/methodology` para o código passam a ter outra leitura (ver seção 9). Varredura simples por padrões de credencial nos rascunhos versionados: nada encontrado. Critical novo do `cross-spawn` (GHSA-ghv9-86vm-4v8m) e low do `minimatch` (GHSA-3924-r96c-gp9w), ambos só dev, fechados só no lock (`cross-spawn` 7.1.2, `minimatch` 11.0.10). Next 16.5.0 no lock para receber o release de segurança anunciado para 15/12 (só na linha 16.5.x).
 - 2026-11-30: como nos demais repositórios Next do portfólio, o `typescript-estree` 8.74 já usa `minimatch` ^11.0.1; `npm audit fix` (sem `--force`, só lockfile) zerou os 7 moderate sem ESLint 10. As cópias `minimatch` 3.x dos plugins do ESLint não estão na faixa afetada. Patches do lock: `recharts` 3.11.3, `prettier` 3.10.1 (nenhum arquivo reformatado), `@types/node` 22.20.7, `@types/react` 19.3.3. Build e e2e locais com `next build --webpack` e fontes simuladas (Google Fonts bloqueado); build real a cargo do CI/Vercel.
 - 2026-11-23: primeira medição de O4 (B10). SEO 60 vem só de `is-crawlable` (`robots: noindex`, decisão pendente do dono). BP 96 pela ausência de favicon (404 em `/favicon.ico`, parte de B9). Perf de `/` limitado por TBT (1,2–1,7 s) e ~97 KiB de JS não usado (Recharts); medição local, não em produção (`*.vercel.app` bloqueado no ambiente). `/methodology` ainda tem o link "Consultar código e instruções" para o repositório privado, contra o guardrail da seção 5 — fica junto de B9.
@@ -110,14 +111,18 @@ Observações:
 - [x] **B23 (P0, O3)** (2026-12-07, `1ae7034`; só lockfile, npm 11) Atualizar `cross-spawn` para 7.1.2 e `minimatch` para 11.0.10 — `npm audit` da árvore completa com 0; lint e typecheck verdes.
 - [x] **B24 (P1, O1)** (2026-12-07, `2e9730b`; só lockfile, ranges `^16.0.0` intactos) Atualizar `next` e `eslint-config-next` para 16.5.0, linha que vai receber o release de segurança anunciado para 2026-12-15 — build (`--webpack`) e e2e 8/8 verdes.
 - [x] **B25 (P2, O1)** (2026-12-07, `221cbc0`; só lockfile) Patches dentro dos ranges (`@playwright/test` 1.65.2, `prettier` 3.10.2) — `npm outdated` só com majors; format, lint e e2e verdes.
-- [ ] **B26 (P1, O1)** Aplicar o patch de segurança do Next.js previsto para 2026-12-15 (linha 16.5.x) — `npm audit --omit=dev` 0; build e e2e verdes.
+- [ ] **B26 (P1, O1)** (2026-12-14: release ainda não publicado; lock já em 16.5.1) Aplicar o patch de segurança do Next.js previsto para 2026-12-15 (linha 16.5.x) — `npm audit --omit=dev` 0; build e e2e verdes.
 - [ ] **B27 (P3, O5)** Patches do lock Python dentro das faixas (SQLAlchemy 2.1.10, `coverage` 7.18, `pydantic` 2.14, `pytest` 9.2, `ruff` 0.17) — unitários, integração e mypy verdes; wheels para Linux/Windows 3.12/3.13. Adiado: `pip-audit` 0 e O5 monitorado.
+- [x] **B28 (P2, O1)** (2026-12-14, `26343ca`; só lockfile, npm 11) Patches dentro dos ranges (`next`/`eslint-config-next` 16.5.1, `@playwright/test` 1.66.0, `prettier` 3.10.3, `@types/node` 22.20.8) — `npm outdated` só com majors; lint, format, typecheck, build e e2e 8/8 verdes.
 - [x] **B12 (P3, O5)** (2026-11-16, `c261bc5`; checkout v7.0.1, setup-python v7.1.0, setup-node v7.1.0; Node 24 no job `web` ficou de fora, ver seção 2) Atualizar actions para as majors atuais, fixar por SHA e Node 24 no job `web` — workflow sem `@v4`/`@v5` soltos; CI verde.
 
 ## 7. Radar técnico
 
 | Data | Item | Fonte | Veredito (adotar / avaliar / descartar) | Motivo |
 | --- | --- | --- | --- | --- |
+| 2026-12-14 | Next.js 16.5.1 (patch de 2026-12-07); release de segurança ainda anunciado para 2026-12-15 | https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026 | adotado (`26343ca`), patch de segurança em B26 | Patch dentro do range; deixa o lock na versão mais recente da linha 16.5 antes do release (O1). |
+| 2026-12-14 | Playwright 1.66.0 / Prettier 3.10.3 | https://playwright.dev/docs/release-notes | adotado (`26343ca`) | Minor/patch dentro dos ranges; e2e 8/8 e `prettier --check` sem arquivos reformatados. |
+| 2026-12-14 | pandas 3.1 (Pandas4Warning para `inplace`, `df.select()`, `pd.col()`) | https://pandas.pydata.org/docs/whatsnew/v3.1.0.html | avaliar (seção 9) | Sem mudança de veredito; minor com faixa nova em `requirements.txt` e reconciliação Python × SQL × DAX. |
 | 2026-12-07 | GHSA-ghv9-86vm-4v8m (`cross-spawn` < 7.1.2, critical, Windows) e GHSA-3924-r96c-gp9w (`minimatch`, low) | https://github.com/advisories/GHSA-ghv9-86vm-4v8m | adotado (`1ae7034`) | Só dev (cadeia do ESLint); correção sem major, só lockfile (O3). |
 | 2026-12-07 | Next.js 16.5.0 estável; release de segurança anunciado para 2026-12-15 só na linha 16.5.x | https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026 | adotado (`2e9730b`), patch em B26 | Deixa o projeto pronto para o patch sem salto de linha no dia (O1). |
 | 2026-12-07 | pandas 3.1.2 / `pandas-stubs` 3.1.2 / Pandera 0.36.0 | https://pandas.pydata.org/docs/whatsnew/v3.1.0.html | avaliar (seção 9) | Sem mudança desde 2026-11-23; exige faixa nova em `requirements.txt` e reconciliação Python × SQL × DAX. |
@@ -183,3 +188,4 @@ Observações:
 | 2026-11-23 | Suíte verde; integração rodada pela primeira vez fora do CI (PostgreSQL 16 local); CI sob demanda, sem run; moderates 8 → 7 sem mudança no projeto | `677fed8` chore(deps) patches Python (B18), `69cdacd` feat(web) arquivos do snapshot com SHA-256 (F6); B10 medido; docs | testes Python 94 mantidos (99 com integração); cobertura 85% mantida (94% com integração); e2e 6 → 8; axe 0 violações; Lighthouse mobile medido pela primeira vez (Perf 73–79, A11y 100, BP 96, SEO 60); audit 0 high + 7 moderate | B19 (Perf), B16, B17, B5 (produção); B7/B9 aguardam design; B2 aguarda o dono |
 | 2026-12-07 | Suíte verde (unitários, e2e); repositório aparece como público (plano dizia privado); critical novo de dev (`cross-spawn`) e release de segurança do Next anunciado para 15/12; integração não rodada (sem PostgreSQL local) | `1ae7034` fix(web) (audit 0, B23), `2e9730b` chore(web) next 16.5.0 (B24), `221cbc0` chore(web) patches (B25); docs | testes Python 94 mantidos; cobertura 85% mantida; e2e 8/8; audit web 1 critical + 1 low → 0; `npm outdated` sem major 3 → 0 | B26 (patch do Next de 15/12), B2 (decisão de visibilidade), B19, B16, B5. Nenhuma feature neste ciclo (nenhuma aprovada; o limite foi usado em segurança e dependências) |
 | 2026-11-30 | Suíte verde (unitários, integração em PostgreSQL 16 local, e2e); CI sob demanda, sem run; produção `READY` na Vercel; `typescript-eslint` 8.74 permitiu zerar o audit sem major | `82945fa` fix(web) (audit 0, B21), `5c41585` chore(web) (patches, B22); B17 verificado sem código; docs | testes Python 94 (99 com integração) mantidos; cobertura 85% / 94% mantida; e2e 8/8; audit web 7 moderate → 0; `npm outdated` sem major 4 → 0 | B19 (Perf), B16, B5 (produção); B7/B9 aguardam design; B2 aguarda o dono. Nenhuma feature neste ciclo (o limite foi usado em segurança e dependências; F2–F4 seguem propostas) |
+| 2026-12-14 | Suíte verde (unitários, integração em PostgreSQL 16 local, e2e 8/8); audit 0 mantido; CI sob demanda, sem run; release de segurança do Next de 15/12 ainda não publicado | `26343ca` chore(web) next 16.5.1 e patches (B28); docs | testes Python 94 (99 com integração) mantidos; cobertura 85% / 94% mantida; e2e 8/8; audit 0 → 0; `npm outdated` sem major 5 → 0 | B26 (patch do Next de 15/12), B2 (decisão de visibilidade), B19 (exige medição em produção/CI), B5. Nenhuma feature neste ciclo (nenhuma aprovada; as propostas dependem de decisões de design pendentes) |
