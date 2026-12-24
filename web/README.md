@@ -24,7 +24,7 @@ Metodologia em /methodology. O aviso de dados fictícios permanece no produto.
 Metadata/OG estão configurados; robots=noindex enquanto a publicação for preview.
 Domínio, canonical público e indexação devem ser ajustados no release com URL real.
 O link ao repositório privado requer acesso. Deploy de produção executado em
-06/10/2026: https://inteligence-bi-tau.vercel.app. O noindex permanece como decisão
+06/10/2026; endereço atual: https://vendas.matheusdev.tech. O noindex permanece como decisão
 de indexação da vitrine; publicação e indexação são independentes.
 Evidências de CI e verificação remota: [registro de publicação](../docs/web-release.md).
 
