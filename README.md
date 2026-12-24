@@ -41,7 +41,7 @@ DDL raw/staging explícito, migração V1→V2, CHECKs financeiros, lock, rollba
 reconciliação. CI foi expandida para smoke do
 gerador, drift de DDL, web e artefatos Power BI; os cinco jobs da
 [CI remota V2](https://github.com/matheussiqueira-dev/Sales-Profitability-Intelligence/actions/runs/37532672986)
-passaram. [Aplicação na Vercel](https://inteligence-bi-tau.vercel.app) ·
+passaram. [Aplicação na Vercel](https://vendas.matheusdev.tech) ·
 [Registro de publicação](docs/web-release.md).
 
 Atualizar V1: `python scripts/upgrade_sources.py` adiciona somente a fonte de custos;
@@ -223,5 +223,5 @@ o deploy público e a mudança de visibilidade do repositório continuam pendent
 
 ## Autor e licença
 
-Desenvolvido por **Matheus Siqueira** — [portfólio](https://www.matheussiqueira.dev).
+Desenvolvido por **Matheus Siqueira** — [portfólio](https://www.matheusdev.tech).
 Licença [MIT](LICENSE), preservada do repositório original.

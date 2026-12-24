@@ -51,7 +51,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {children}
         <footer>
           <span>Matheus Siqueira, Analytics Engineering</span>
-          <a href="https://www.matheussiqueira.dev">Conhecer o portfólio</a>
+          <a href="https://www.matheusdev.tech">Conhecer o portfólio</a>
           <span>
             Dados fictícios. Contribuição não representa lucro líquido.
           </span>
