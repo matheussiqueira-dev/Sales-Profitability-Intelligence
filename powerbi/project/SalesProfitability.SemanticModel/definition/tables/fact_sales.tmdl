@@ -93,7 +93,7 @@ table fact_sales
 
 	/// Contrato V2: Taxa de Devolução. Dados sintéticos; contribuição não é lucro líquido.
 	measure 'Taxa de Devolução' = DIVIDE([Quantidade Devolvida],[Quantidade Vendida])
-		formatString: "R$" #,0.00; -"R$" #,0.00
+		formatString: 0.00%
 		displayFolder: Executivo
 		lineageTag: fc5144f5-3b63-4bcc-b9b2-c290cc66a9e3
 
@@ -310,6 +310,7 @@ table fact_sales
 				    Snapshot = Table.TransformColumnTypes(Headers,{{"sale_key",Int64.Type},{"order_id",Int64.Type},{"order_item_id",Int64.Type},{"date_key",Int64.Type},{"customer_key",Int64.Type},{"product_key",Int64.Type},{"channel_key",Int64.Type},{"seller_key",Int64.Type},{"quantity",Int64.Type},{"unit_price",Currency.Type},{"gross_revenue",Currency.Type},{"discount_percentage",type number},{"discount_value",Currency.Type},{"net_revenue",Currency.Type},{"unit_cost",Currency.Type},{"total_product_cost",Currency.Type},{"freight_allocated",Currency.Type},{"returned_quantity",Int64.Type},{"return_value",Currency.Type},{"contribution_margin",Currency.Type},{"contribution_margin_percentage",type number},{"variable_cost_rate",type number},{"variable_cost_fixed",Currency.Type},{"variable_cost_value",Currency.Type}},"en-US"),
 				    PostgreSQLSource = PostgreSQL.Database(ServerName,DatabaseName,[CreateNavigationProperties=false]),
 				    SqlTable = PostgreSQLSource{[Schema="analytics",Item="fact_sales"]}[Data],
-				    Result = if SourceMode = "PostgreSQL" then SqlTable else Snapshot
+				    SqlTyped = Table.TransformColumnTypes(SqlTable,{{"unit_price",Currency.Type},{"gross_revenue",Currency.Type},{"discount_value",Currency.Type},{"net_revenue",Currency.Type},{"unit_cost",Currency.Type},{"total_product_cost",Currency.Type},{"freight_allocated",Currency.Type},{"return_value",Currency.Type},{"contribution_margin",Currency.Type},{"variable_cost_fixed",Currency.Type},{"variable_cost_value",Currency.Type}}),
+				    Result = if SourceMode = "PostgreSQL" then SqlTyped else Snapshot
 				in Result
 

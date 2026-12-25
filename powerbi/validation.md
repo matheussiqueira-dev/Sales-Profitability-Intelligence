@@ -42,3 +42,16 @@ motor DAX; a exigência de tolerância zero se aplica aos totais monetários em 
 JSONs PBIR validados nos schemas oficiais Microsoft; TMDL validado pelo serializer
 Microsoft. Esses checks são complementares à execução real registrada acima.
 Gate de publicação externa (Power BI Service/Publish to web) não executado.
+
+## Atualização direta pelo PostgreSQL (2026-12-25)
+
+A validação de 06/10 usou dados carregados por CSV. A primeira atualização direta
+(`SourceMode = "PostgreSQL"`) reprovou na paridade exata: sem conversão explícita,
+as 11 colunas monetárias de `fact_sales` viraram Double, com diferenças de até
+3,7E-7 em quatro totais e 6E-9 na margem dos quatro cenários.
+
+Correção: a etapa `SqlTyped` converte essas colunas para `Currency.Type`, como o
+caminho CSV já fazia. Após nova carga (99.235 linhas), os oito totais e os quatro
+cenários voltaram a diferença zero. `Taxa de Devolução` passou de R$ para percentual.
+
+A revisão manual das cinco páginas, filtros, acessibilidade e mobile segue pendente.
