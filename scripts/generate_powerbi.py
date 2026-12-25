@@ -198,6 +198,18 @@ def main():
                         }
                     )
                     mtypes.append("{" + json.dumps(col["name"]) + "," + mtype + "}")
+                # O conector entrega NUMERIC como Double; sem isto o dinheiro perde exatidão.
+                money = [mtype for mtype in mtypes if mtype.endswith(",Currency.Type}")]
+                sql_steps = (
+                    [
+                        "    SqlTyped = Table.TransformColumnTypes(SqlTable,{"
+                        + ",".join(money)
+                        + "}),"
+                    ]
+                    if money
+                    else []
+                )
+                sql_result = "SqlTyped" if money else "SqlTable"
                 query = [
                     "let",
                     (
@@ -213,7 +225,8 @@ def main():
                         "[CreateNavigationProperties=false]),"
                     ),
                     f'    SqlTable = PostgreSQLSource{{[Schema="analytics",Item="{name}"]}}[Data],',
-                    '    Result = if SourceMode = "PostgreSQL" then SqlTable else Snapshot',
+                    *sql_steps,
+                    f'    Result = if SourceMode = "PostgreSQL" then {sql_result} else Snapshot',
                     "in Result",
                 ]
                 table = {
@@ -264,6 +277,7 @@ def main():
                             or measure
                             in (
                                 "Desconto Selecionado",
+                                "Taxa de Devolução",
                                 "Taxa Variável Ponderada",
                                 "Desconto Máximo para Margem 15%",
                             )
