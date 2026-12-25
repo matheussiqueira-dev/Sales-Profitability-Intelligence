@@ -23,3 +23,8 @@ playwright-report/
 .vercel/
 .idea/
 .cto-toolkit/
+# Local planning drafts
+/# Sales & Profitability Intelligenc.txt
+/search.txt
+/Sales Profitability Intelligence briefing.*
+/docs/business-model-visual-prompt.txt
