@@ -20,7 +20,6 @@
   - `tests/` — 14 arquivos (unitários e 5 de integração PostgreSQL marcados `integration`); `web/tests/` com 3 specs Playwright;
   - `powerbi/` — projeto PBIP e documentação DAX/Power Query; `docs/` — arquitetura, ADRs 001–006, dicionário; relatórios e planos antigos em `docs/history/`;
   - `web/` — `app/` (`/` e `/methodology`, esta com os arquivos do snapshot ativo e seus SHA-256), `components/`, `lib/` (validação do manifesto e formatação), `public/data/snapshots/` (dois snapshots), `tests/` (`showcase`, `parity`, `snapshot-files`);
-  - raiz com arquivos de briefing e rascunhos (`Sales Profitability Intelligence briefing.md`/`.pdf`, `# Sales & Profitability Intelligenc.txt`, `search.txt`).
 - **Comandos:** install `pip install -r requirements.lock.txt` · `cd web && npm ci` · dev `npm run dev` · lint `ruff check . && ruff format --check .` · `npm run lint` · typecheck `npm run typecheck` · `mypy` (config em `pyproject.toml`) · test `pytest -m 'not integration'` / `RUN_DB_TESTS=1 pytest --cov=src` (PostgreSQL isolado) / `npx playwright test` · build `npm run build`; pipeline `python -m src.pipeline`.
 
 ## 2. Estado atual (baseline)
@@ -49,7 +48,7 @@ Observações:
 - 2026-11-16: `mypy` com a configuração padrão (sem `check_untyped_defs`) passa com `pandas-stubs` 3.0.5; com `check_untyped_defs` há 306 erros, quase todos de sobrecargas do `pandas-stubs` numa única linha de `sales.py`, e 3 em `validation/quality.py` (dicionário tipado como `object`). Endurecer fica como B16. As actions passaram para v7 por SHA; o job `web` segue em Node 22 porque a versão de Node do projeto na Vercel não foi verificada daqui.
 - 2026-11-09: os moderate da web caíram de 16 para 8 sem mudança no projeto (base de advisories). B7 (fonte local) ficou fora deste ciclo porque depende da decisão de design da seção 9 (Source × IBM Plex Sans).
 - 2026-10-26: critical do `next` e high do `zod` corrigidos no lockfile (`e24b88e`). Histórico: o job `web` roda `npm audit --omit=dev` sem `--audit-level`, então o critical do `next` 16.4.0 deixa o próximo run vermelho. O range `^16.0.0` permite 16.4.3 só com atualização do lockfile.
-- Continuam versionados (`git ls-files`): `Sales Profitability Intelligence briefing.md`, `Sales Profitability Intelligence briefing.pdf`, `# Sales & Profitability Intelligenc.txt`, `search.txt` e `docs/business-model-visual-prompt.txt` — rascunhos de planejamento e conversa que não são produto. Com o repositório privado, o risco é de exposição se ele for tornado público.
+- 2026-12-25: os 5 arquivos de rascunho (briefings, conversa e prompt) saíram do índice e foram ignorados, com cópia local preservada (B2). Continuam acessíveis no histórico público; a busca por credenciais neles não encontrou nada.
 - Já resolvido desde a auditoria de 2026-10-11: trabalho local de 08/10 commitado (publicação recuperável, ponte financeira, headers de segurança, ADR-006), `.cto-toolkit/` fora do índice e no `.gitignore`.
 - Pendentes da mesma auditoria e confirmados no código: `robots: { index: false, follow: false }` (`web/app/layout.tsx:24`), footer fora do padrão A.9, tema claro e fontes Source fora do padrão dark-only/IBM Plex Sans (`docs/web-design.md`).
 
@@ -67,7 +66,7 @@ Observações:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | O1 | Funcionamento | Os 5 jobs do CI verdes e produção com headers completos | jobs verdes; `/` e `/methodology` 200 com CSP, `nosniff`, `Referrer-Policy`, `Permissions-Policy` | job `web` previsto vermelho (critical); produção não verificada | 5/5 por 4 semanas; headers presentes | P0 | ativo (com o CI sob demanda, a meta de 4 semanas precisa ser redefinida, ver seção 9) |
 | O2 | Cobertura de testes | Cobrir os módulos de saída sem depender do banco | cobertura unitária de `src/` · menor módulo de `analytics/` | 67% · 0% (`simulator.py`) | ≥ 85% · ≥ 70% | P2 | monitorado (meta atingida em 2026-11-09: 85% · 67% em `publication.py`, que só tem caminho de integração restante; ver B6) |
-| O3 | Segurança/Higiene | Nenhum rascunho ou conversa versionado; 0 critical/high | arquivos de rascunho no índice · `npm audit` critical+high | 5 · 2 | 0 · 0 | P0 | ativo (audit 0 em 2026-12-21, com o `semver` corrigido em `5a849e5`; faltam os 5 rascunhos, B2, agora num repositório público) |
+| O3 | Segurança/Higiene | Nenhum rascunho ou conversa versionado; 0 critical/high | arquivos de rascunho no índice · `npm audit` critical+high | 5 · 2 | 0 · 0 | P0 | ativo (audit 0 em 2026-12-21, com o `semver` corrigido em `5a849e5`; 0 rascunhos no índice desde 2026-12-25, B2; resta decidir a purga do histórico) |
 | O4 | Performance | Lighthouse mobile da vitrine registrado | Perf / A11y / BP / SEO em `/` | não medido | ≥ 90 / ≥ 95 / ≥ 95 / ≥ 90 | P2 | ativo (medido em 2026-11-23: A11y 100 e BP 96 atingidos; Perf 73–76 e SEO 60 abaixo da meta, ver B19 e seção 9) |
 | O5 | Qualidade/Manutenibilidade | Uma versão dos números e da documentação | conjuntos de KPIs diferentes no README · relatórios de entrega ativos | 2 (V1 e V2) · 5 relatórios sobrepostos | 1 (V2) · 1 + histórico arquivado | P1 | monitorado (meta atingida em 2026-11-02) |
 | O6 | Dados | Paridade comprovada entre UI e snapshot | `parity.spec.ts` (8 degraus da ponte + 5 KPIs) · valores fixos em teste | ausente · 1 ("22,8%") | verde, em centavos · 0 | P1 | monitorado (`parity.spec.ts` verde e nenhum percentual fixo nos testes desde 2026-10-26) |
@@ -89,7 +88,7 @@ Observações:
 - P0 = quebra funcionamento/segurança · P1 = risco alto · P2 = qualidade · P3 = melhoria
 
 - [x] **B1 (P0, O1/O3)** (2026-10-26, `e24b88e`; só lockfile, ranges do `package.json` intactos) Atualizar `next` e `eslint-config-next` para 16.4.3 no lockfile (e `zod` transitivo) — `npm audit` sem critical/high; job `web` verde com lint, typecheck, build e Playwright.
-- [ ] **B2 (P0, O3)** (2026-12-07: o repositório está público, então os rascunhos já estão expostos; prioridade máxima assim que o dono aprovar) Retirar do índice os 5 arquivos de rascunho com `git rm --cached` (cópia local preservada, com aprovação) e ignorá-los — `git ls-files` sem eles; decisão sobre purga de histórico registrada antes de tornar o repositório público.
+- [x] **B2 (P0, O3)** (2026-12-25, aprovado pelo dono; histórico não reescrito, purga segue como decisão na seção 9) Retirar do índice os 5 arquivos de rascunho com `git rm --cached` (cópia local preservada) e ignorá-los — `git ls-files` sem eles.
 - [x] **B3 (P1, O6)** (2026-10-26, `a5b2ab4`; o "22,8%" fixo do `showcase.spec.ts` agora vem do snapshot; a conferência em centavos é feita sobre o snapshot, porque a UI arredonda para reais) Criar `web/tests/parity.spec.ts` lendo o `executive-summary.json` do snapshot ativo — 8 degraus da ponte, 5 KPIs e canais batem em centavos; nenhum percentual fixo nos testes; trocar snapshot não exige editar teste.
 - [x] **B4 (P1, O5)** (2026-11-02, `430a663`; o README aponta para a seção 2 deste plano em vez de repetir contagens; seis documentos em `docs/history/`) Reescrever o README com um único conjunto de números (V2) e uma contagem de testes medida, arquivando os relatórios V1/V2 em `docs/history/` — README cita o run de CI e não contradiz o código.
 - [ ] **B5 (P1, O1)** Smoke de produção registrado — `/` e `/methodology` 200, rota inexistente 404, headers completos, sem `X-Powered-By`; anotado na seção 10.
@@ -169,10 +168,10 @@ Observações:
 
 ## 9. Decisões pendentes do dono
 
-- **Visibilidade (novo, 2026-12-07):** a API do GitHub mostra o repositório como público, mas o plano o tratava como privado. Foi intencional? Se sim: aprovar B2 já (rascunhos, briefing e conversa estão publicados) e decidir sobre purga de histórico; o link de `/methodology` para o código deixa de violar o guardrail. Se não: voltar a privado.
+- **Visibilidade (novo, 2026-12-07):** a API do GitHub mostra o repositório como público, mas o plano o tratava como privado. Foi intencional? Se sim: decidir sobre purga de histórico (B2 concluído em 2026-12-25); o link de `/methodology` para o código deixa de violar o guardrail. Se não: voltar a privado.
 - Produto canônico: este repositório ou `Intelig-ncia-de-vendas-e-rentabilidade`?
 - Design: adotar o padrão dark-only, IBM Plex Sans e `ms-tokens.css`, ou manter a exceção de `docs/web-design.md` (tema claro, Source Serif/Sans)?
-- Retirar os arquivos de rascunho do índice agora? O repositório será público (exige purga de histórico)?
+- Purgar do histórico público os 5 rascunhos retirados do índice em 2026-12-25? Exige reescrever o histórico e force-push; nenhuma credencial foi encontrada neles.
 - Com o CI só sob demanda, redefinir a meta de O1 ("5/5 jobs por 4 semanas"), por exemplo um run manual verde antes de cada publicação?
 - Indexar a vitrine (`robots` hoje `noindex`)?
 - Alias legível na Vercel (ex.: `sales-profitability-intelligence.vercel.app`) mantendo o domínio atual?
