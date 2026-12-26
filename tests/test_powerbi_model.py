@@ -151,3 +151,36 @@ def test_keyboard_order_follows_the_reading_order(page):
     # no Power BI o maior tabOrder recebe o foco primeiro
     tab_orders = [p["tabOrder"] for p in reading]
     assert tab_orders == sorted(set(tab_orders), reverse=True)
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_every_visual_has_a_place_in_the_mobile_layout(page):
+    boxes = []
+    for folder in sorted((REPORT / f"definition/pages/{page}/visuals").iterdir()):
+        path = folder / "mobile.json"
+        assert path.exists(), path
+        p = json.loads(path.read_text(encoding="utf-8"))["position"]
+        box = (p["x"], p["y"], p["x"] + p["width"], p["y"] + p["height"])
+        assert box[0] >= 0 and box[1] >= 0 and box[2] <= 324, path
+        for other, _ in boxes:
+            separate = (
+                box[2] <= other[0] or other[2] <= box[0] or box[3] <= other[1] or other[3] <= box[1]
+            )
+            assert separate, path
+        boxes.append((box, p["tabOrder"]))
+    tables = (REPORT / f"definition/pages/{page}/visuals").glob("*/visual.json")
+    for path in tables:
+        visual = json.loads(path.read_text(encoding="utf-8"))["visual"]
+        if visual["visualType"] != "tableEx":
+            continue
+        mobile = json.loads(path.with_name("mobile.json").read_text(encoding="utf-8"))
+        widths = {
+            c["selector"]["metadata"]: float(
+                c["properties"]["value"]["expr"]["Literal"]["Value"].rstrip("D")
+            )
+            for c in mobile["objects"]["columnWidth"]
+        }
+        columns = [p["queryRef"] for p in visual["query"]["queryState"]["Values"]["projections"]]
+        assert sum(widths[c] for c in columns) <= 300, path
+    tab_orders = [order for _, order in sorted(boxes, key=lambda b: (b[0][1], b[0][0]))]
+    assert tab_orders == sorted(set(tab_orders), reverse=True)
