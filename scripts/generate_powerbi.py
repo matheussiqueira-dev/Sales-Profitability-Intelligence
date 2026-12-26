@@ -66,6 +66,43 @@ KPI_ALT = {
         "ou Inviável quando não há volume que compense o desconto"
     ),
 }
+MOBILE_WIDTH = 324
+# linhas do layout para celular, de cima para baixo: altura e visuais lado a lado
+MOBILE_TOP = [(88, ["filter_period"]), (68, ["filter_channel", "filter_category"])]
+MOBILE_KPIS = [(84, ["kpi0", "kpi1"]), (84, ["kpi2", "kpi3"])]
+MOBILE_THOUSANDS = [
+    "Receita Líquida",
+    "Margem",
+    "Custos Variáveis",
+    "Margem Simulada",
+    "Custos Variáveis Simulados",
+]
+# a soma deixa espaço para a barra de rolagem vertical da tabela
+MOBILE_COLUMNS = {
+    "dim_product.product_name": 78,
+    "dim_customer.customer_name": 78,
+    "dim_channel.channel_name": 76,
+    "fact_sales.Receita Líquida": 88,
+    "fact_sales.Margem": 82,
+    "fact_sales.Margem %": 52,
+    "fact_sales.Custos Variáveis": 80,
+    "fact_sales.Margem Simulada": 80,
+    "fact_sales.Margem Simulada %": 62,
+    "fact_sales.Custos Variáveis Simulados": 82,
+}
+MOBILE_ROWS = {
+    "executive": [*MOBILE_TOP, *MOBILE_KPIS, (260, ["trend"]), (240, ["channel"])],
+    "products": [*MOBILE_TOP, *MOBILE_KPIS, (300, ["quadrant"]), (380, ["matrix"])],
+    "customers": [*MOBILE_TOP, *MOBILE_KPIS, (300, ["quadrant"]), (380, ["matrix"])],
+    "channels": [*MOBILE_TOP, *MOBILE_KPIS, (320, ["channel"]), (180, ["matrix"])],
+    "simulator": [
+        *MOBILE_TOP,
+        (88, ["discount"]),
+        *MOBILE_KPIS,
+        (84, ["ceiling"]),
+        (240, ["scenarios"]),
+    ],
+}
 MEASURES = {
     "Receita Bruta": "SUM(fact_sales[gross_revenue])",
     "Descontos": "SUM(fact_sales[discount_value])",
@@ -154,6 +191,75 @@ def projection(table, property_name, measure=True):
 def tab_order(position):
     """No Power BI o maior tabOrder recebe o foco primeiro; position 0 é o início da leitura."""
     return 100 - position
+
+
+def mobile_format(name):
+    """Fontes menores para caber na tela do celular; só valem no layout móvel."""
+    title = {"title": [{"properties": {"fontSize": literal("11D")}}]}
+    if name.startswith("kpi") or name == "ceiling":
+        return {
+            "objects": {
+                "labels": [{"properties": {"fontSize": literal("18D")}}],
+                "categoryLabels": [{"properties": {"show": literal("false")}}],
+            },
+            "visualContainerObjects": title,
+        }
+    if name in ("matrix", "scenarios"):
+        size = [{"properties": {"fontSize": literal("8D")}}]
+        wrapped = [{"properties": {"fontSize": literal("8D"), "wordWrap": literal("true")}}]
+        # valores em milhares para que nenhuma coluna fique cortada na largura do celular
+        thousands = [
+            {
+                "properties": {
+                    "labelDisplayUnits": literal("1000D"),
+                    "labelPrecision": literal("0L"),
+                },
+                "selector": {"metadata": f"fact_sales.{measure}"},
+            }
+            for measure in MOBILE_THOUSANDS
+        ]
+        return {
+            "objects": {
+                "columnHeaders": wrapped,
+                "values": wrapped,
+                "total": size,
+                "columnFormatting": thousands,
+                "columnWidth": [
+                    {"properties": {"value": literal(f"{w}D")}, "selector": {"metadata": ref}}
+                    for ref, w in MOBILE_COLUMNS.items()
+                ],
+            },
+            "visualContainerObjects": title,
+        }
+    if name == "trend":
+        # o Power BI fixa a largura mínima de cada mês; no celular o gráfico rola para o lado
+        hint = "'Receita e contribuição · deslize para mais meses'"
+        properties = {"text": literal(hint), "fontSize": literal("10D")}
+        return {"visualContainerObjects": {"title": [{"properties": properties}]}}
+    return {} if name.startswith("filter_") else {"visualContainerObjects": title}
+
+
+def mobile_layout(page_name):
+    """Estado móvel de cada visual da página, em uma coluna e sem sobreposição."""
+    gap, y, order, states = 8, 0, 0, {}
+    for height, names in MOBILE_ROWS[page_name]:
+        width = (MOBILE_WIDTH - gap * (len(names) - 1)) // len(names)
+        for i, name in enumerate(names):
+            states[name] = {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainerMobileState/2.7.0/schema.json",
+                "position": {
+                    "x": i * (width + gap),
+                    "y": y,
+                    "z": 0,
+                    "height": height,
+                    "width": width,
+                    "tabOrder": tab_order(order),
+                },
+                **mobile_format(name),
+            }
+            order += 1
+        y += height + gap
+    return states
 
 
 def filters(page):
@@ -550,6 +656,8 @@ def main():
             },
         )
         filters(page)
+        for name, state in mobile_layout(page_name).items():
+            write(page / "visuals" / name / "mobile.json", state)
         names = (
             ["Receita Líquida", "Margem", "Margem %", "Pedidos"]
             if page_name != "simulator"
