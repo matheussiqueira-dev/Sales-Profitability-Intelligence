@@ -139,6 +139,11 @@ table fact_sales
 		displayFolder: Simulador
 		lineageTag: 20c7dac6-fd19-4cf5-9d95-7acaff3fb586
 
+	/// Contrato V2: Volume Necessário. Dados sintéticos; contribuição não é lucro líquido.
+	measure 'Volume Necessário' = SWITCH(TRUE(),ISBLANK([Margem]),BLANK(),[Margem Simulada]<=0,"Inviável",[Margem]<=0,"Não se aplica",FORMAT([Volume Necessário %],"0.00%"))
+		displayFolder: Simulador
+		lineageTag: 5b0c1d1e-6a5f-4f0b-9c57-2f6c0f3f8a41
+
 	/// Contrato V2: Base sem Desconto. Dados sintéticos; contribuição não é lucro líquido.
 	measure 'Base sem Desconto' = SUMX(fact_sales,(fact_sales[quantity]-fact_sales[returned_quantity])*fact_sales[unit_price])
 		formatString: "R$" #,0.00; -"R$" #,0.00

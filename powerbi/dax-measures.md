@@ -76,6 +76,15 @@ IF(
     BLANK()
 )
 
+Volume Necessário =
+SWITCH(
+    TRUE(),
+    ISBLANK([Margem]), BLANK(),
+    [Margem Simulada] <= 0, "Inviável",
+    [Margem] <= 0, "Não se aplica",
+    FORMAT([Volume Necessário %], "0.00%")
+)
+
 Base sem Desconto =
 SUMX(fact_sales, (fact_sales[quantity] - fact_sales[returned_quantity]) * fact_sales[unit_price])
 

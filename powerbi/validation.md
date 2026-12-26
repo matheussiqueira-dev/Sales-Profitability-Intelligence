@@ -54,4 +54,18 @@ Correção: a etapa `SqlTyped` converte essas colunas para `Currency.Type`, como
 caminho CSV já fazia. Após nova carga (99.235 linhas), os oito totais e os quatro
 cenários voltaram a diferença zero. `Taxa de Devolução` passou de R$ para percentual.
 
-A revisão manual das cinco páginas, filtros, acessibilidade e mobile segue pendente.
+## Revisão das páginas e correções do Simulador (2026-12-25)
+
+Os valores conferidos nas cinco páginas batem com o PostgreSQL e as seleções cruzadas
+funcionam. Corrigido e testado no Desktop:
+
+- Desconto do Simulador: aceitava dois valores e calculava 0% sem aviso; agora é uma
+  caixa suspensa de seleção única, com o percentual em uso sempre visível.
+- Volume necessário: contribuição simulada <= 0 mostra "Inviável" em vez de "(Em branco)".
+  A medida numérica `Volume Necessário %` não mudou.
+- `powerbi/theme.json` registrado no relatório, com títulos, rótulos e eixos mais escuros.
+
+Após as mudanças, os oito totais e os quatro cenários seguem com diferença zero.
+
+Pendências: filtros de período, canal e categoria; texto alternativo; ordem de tabulação;
+teclado; layout mobile; estados sem dados e receita zero; BPA.
