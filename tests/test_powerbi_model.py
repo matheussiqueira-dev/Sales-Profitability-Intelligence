@@ -72,3 +72,47 @@ def test_project_theme_is_registered_in_the_report():
     registered = REPORT / "StaticResources/RegisteredResources" / item["path"]
     source = json.loads(Path("powerbi/theme.json").read_text(encoding="utf-8"))
     assert json.loads(registered.read_text(encoding="utf-8")) == source
+
+
+PAGES = ["executive", "products", "customers", "channels", "simulator"]
+FILTERS = {
+    "filter_period": ("dim_date", "full_date", "'Between'"),
+    "filter_channel": ("dim_channel", "channel_name", "'Dropdown'"),
+    "filter_category": ("dim_product", "category", "'Dropdown'"),
+}
+
+
+@pytest.mark.parametrize("page", PAGES)
+@pytest.mark.parametrize("name", FILTERS)
+def test_every_page_has_the_same_synchronized_filters(page, name):
+    entity, column, mode = FILTERS[name]
+    container = load(f"definition/pages/{page}/visuals/{name}/visual.json")
+    slicer = container["visual"]
+    assert slicer["visualType"] == "slicer"
+    field = slicer["query"]["queryState"]["Values"]["projections"][0]["field"]["Column"]
+    assert field["Expression"]["SourceRef"]["Entity"] == entity
+    assert field["Property"] == column
+    assert literal(slicer["objects"]["data"][0]["properties"]["mode"]) == mode
+    assert slicer["syncGroup"] == {
+        "groupName": name,
+        "fieldChanges": True,
+        "filterChanges": True,
+    }
+    assert slicer["visualContainerObjects"]["general"][0]["properties"]["altText"]
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_visuals_fit_the_page_without_overlapping(page):
+    size = load(f"definition/pages/{page}/page.json")
+    boxes = []
+    for path in sorted((REPORT / f"definition/pages/{page}/visuals").glob("*/visual.json")):
+        p = json.loads(path.read_text(encoding="utf-8"))["position"]
+        box = (p["x"], p["y"], p["x"] + p["width"], p["y"] + p["height"])
+        assert box[0] >= 0 and box[1] >= 0, path
+        assert box[2] <= size["width"] and box[3] <= size["height"], path
+        for other in boxes:
+            separate = (
+                box[2] <= other[0] or other[2] <= box[0] or box[3] <= other[1] or other[3] <= box[1]
+            )
+            assert separate, path
+        boxes.append(box)

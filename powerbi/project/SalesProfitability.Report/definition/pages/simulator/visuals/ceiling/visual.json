@@ -3,11 +3,11 @@
   "name": "ceiling",
   "position": {
     "x": 500,
-    "y": 166,
+    "y": 238,
     "width": 756,
     "height": 180,
     "z": 0,
-    "tabOrder": 666
+    "tabOrder": 738
   },
   "visual": {
     "visualType": "card",
