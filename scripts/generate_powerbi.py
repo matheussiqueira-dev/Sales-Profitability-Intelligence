@@ -12,6 +12,7 @@ from src.config.settings import ROOT, Settings  # noqa: E402
 from src.database.connection import engine_for  # noqa: E402
 
 PROJECT = ROOT / "powerbi/project"
+THEME = "SalesProfitabilityTheme.json"
 MEASURES = {
     "Receita Bruta": "SUM(fact_sales[gross_revenue])",
     "Descontos": "SUM(fact_sales[discount_value])",
@@ -49,6 +50,10 @@ MEASURES = {
     "Volume Necessário %": (
         "IF([Margem Simulada]>0 && [Margem]>0,DIVIDE([Margem],[Margem Simulada])-1,BLANK())"
     ),
+    "Volume Necessário": (
+        'SWITCH(TRUE(),ISBLANK([Margem]),BLANK(),[Margem Simulada]<=0,"Inviável",'
+        '[Margem]<=0,"Não se aplica",FORMAT([Volume Necessário %],"0.00%"))'
+    ),
     "Base sem Desconto": (
         "SUMX(fact_sales,(fact_sales[quantity]-fact_sales[returned_quantity])"
         "*fact_sales[unit_price])"
@@ -74,6 +79,10 @@ def m_literal(value):
     return '"' + str(value).replace('"', '""') + '"'
 
 
+def literal(value):
+    return {"expr": {"Literal": {"Value": value}}}
+
+
 def projection(table, property_name, measure=True):
     return {
         "field": {
@@ -87,7 +96,7 @@ def projection(table, property_name, measure=True):
     }
 
 
-def visual(page, name, kind, x, y, width, height, roles, title):
+def visual(page, name, kind, x, y, width, height, roles, title, objects=None):
     write(
         page / "visuals" / name / "visual.json",
         {
@@ -106,6 +115,7 @@ def visual(page, name, kind, x, y, width, height, roles, title):
                 "query": {
                     "queryState": {role: {"projections": values} for role, values in roles.items()}
                 },
+                **({"objects": objects} if objects else {}),
                 "drillFilterOtherVisuals": True,
                 "visualContainerObjects": {
                     "title": [
@@ -272,7 +282,9 @@ def main():
                                 )
                             )
                             else "Executivo",
-                            "formatString": "0.00%"
+                            "formatString": ""
+                            if measure == "Volume Necessário"
+                            else "0.00%"
                             if "%" in measure
                             or measure
                             in (
@@ -381,9 +393,30 @@ def main():
         report / "definition/report.json",
         {
             "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.1.0/schema.json",
-            "themeCollection": {},
+            "themeCollection": {
+                "customTheme": {
+                    "name": THEME,
+                    "reportVersionAtImport": {
+                        "visual": "2.13.0",
+                        "report": "3.3.0",
+                        "page": "2.0.0",
+                    },
+                    "type": "RegisteredResources",
+                }
+            },
+            "resourcePackages": [
+                {
+                    "name": "RegisteredResources",
+                    "type": "RegisteredResources",
+                    "items": [{"name": THEME, "path": THEME, "type": "CustomTheme"}],
+                }
+            ],
             "reportSource": "Default",
         },
+    )
+    write(
+        report / "StaticResources/RegisteredResources" / THEME,
+        json.loads((ROOT / "powerbi/theme.json").read_text(encoding="utf-8")),
     )
     pages = [
         ("executive", "Executivo"),
@@ -416,7 +449,7 @@ def main():
         names = (
             ["Receita Líquida", "Margem", "Margem %", "Pedidos"]
             if page_name != "simulator"
-            else ["Receita Simulada", "Margem Simulada", "Impacto na Margem", "Volume Necessário %"]
+            else ["Receita Simulada", "Margem Simulada", "Impacto na Margem", "Volume Necessário"]
         )
         for i, measure in enumerate(names):
             visual(
@@ -548,8 +581,17 @@ def main():
                 166,
                 450,
                 180,
-                {"Values": [projection("Desconto Simulado", "Value", False)]},
+                {
+                    "Values": [
+                        projection("Desconto Simulado", "Value", False)
+                        | {"displayName": "Desconto"}
+                    ]
+                },
                 "Desconto uniforme: 0–30%",
+                {
+                    "data": [{"properties": {"mode": literal("'Dropdown'")}}],
+                    "selection": [{"properties": {"strictSingleSelect": literal("true")}}],
+                },
             )
             visual(
                 page,
