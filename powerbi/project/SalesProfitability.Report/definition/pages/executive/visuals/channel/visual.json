@@ -3,11 +3,11 @@
   "name": "channel",
   "position": {
     "x": 786,
-    "y": 166,
+    "y": 238,
     "z": 0,
     "height": 400,
     "width": 470,
-    "tabOrder": 952
+    "tabOrder": 1024
   },
   "visual": {
     "visualType": "clusteredBarChart",

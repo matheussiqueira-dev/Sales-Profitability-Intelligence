@@ -13,6 +13,39 @@ from src.database.connection import engine_for  # noqa: E402
 
 PROJECT = ROOT / "powerbi/project"
 THEME = "SalesProfitabilityTheme.json"
+# nome, tabela, coluna, rótulo, modo, x, largura, texto alternativo
+FILTERS = [
+    (
+        "filter_period",
+        "dim_date",
+        "full_date",
+        "Período",
+        "Between",
+        24,
+        400,
+        "Filtro de período por intervalo de datas",
+    ),
+    (
+        "filter_channel",
+        "dim_channel",
+        "channel_name",
+        "Canal",
+        "Dropdown",
+        444,
+        396,
+        "Filtro de canal de venda, com seleção múltipla",
+    ),
+    (
+        "filter_category",
+        "dim_product",
+        "category",
+        "Categoria",
+        "Dropdown",
+        860,
+        396,
+        "Filtro de categoria de produto, com seleção múltipla",
+    ),
+]
 MEASURES = {
     "Receita Bruta": "SUM(fact_sales[gross_revenue])",
     "Descontos": "SUM(fact_sales[discount_value])",
@@ -94,6 +127,52 @@ def projection(table, property_name, measure=True):
         "queryRef": f"{table}.{property_name}",
         "nativeQueryRef": property_name,
     }
+
+
+def filters(page):
+    """Os mesmos três filtros em todas as páginas, sincronizados pelo nome."""
+    for order, (name, table, column, label, mode, x, width, alt) in enumerate(FILTERS):
+        objects = {"data": [{"properties": {"mode": literal(f"'{mode}'")}}]}
+        if mode == "Dropdown":
+            objects["selection"] = [{"properties": {"singleSelect": literal("false")}}]
+        write(
+            page / "visuals" / name / "visual.json",
+            {
+                "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.3.0/schema.json",
+                "name": name,
+                "position": {
+                    "x": x,
+                    "y": 16,
+                    "width": width,
+                    "height": 70,
+                    "z": 0,
+                    "tabOrder": order,
+                },
+                "visual": {
+                    "visualType": "slicer",
+                    "query": {
+                        "queryState": {
+                            "Values": {
+                                "projections": [
+                                    projection(table, column, False) | {"displayName": label}
+                                ]
+                            }
+                        }
+                    },
+                    "objects": objects,
+                    "visualContainerObjects": {
+                        "title": [{"properties": {"show": literal("false")}}],
+                        "general": [{"properties": {"altText": literal(f"'{alt}'")}}],
+                    },
+                    "syncGroup": {
+                        "groupName": name,
+                        "fieldChanges": True,
+                        "filterChanges": True,
+                    },
+                    "drillFilterOtherVisuals": True,
+                },
+            },
+        )
 
 
 def visual(page, name, kind, x, y, width, height, roles, title, objects=None):
@@ -446,6 +525,7 @@ def main():
                 "width": 1280,
             },
         )
+        filters(page)
         names = (
             ["Receita Líquida", "Margem", "Margem %", "Pedidos"]
             if page_name != "simulator"
@@ -457,7 +537,7 @@ def main():
                 f"kpi{i}",
                 "card",
                 24 + i * 310,
-                22,
+                94,
                 294,
                 120,
                 {"Values": [projection("fact_sales", measure)]},
@@ -469,7 +549,7 @@ def main():
                 "trend",
                 "lineChart",
                 24,
-                166,
+                238,
                 738,
                 400,
                 {
@@ -486,7 +566,7 @@ def main():
                 "channel",
                 "clusteredBarChart",
                 786,
-                166,
+                238,
                 470,
                 400,
                 {
@@ -503,7 +583,7 @@ def main():
                 "quadrant",
                 "scatterChart",
                 24,
-                166,
+                238,
                 738,
                 470,
                 {
@@ -524,7 +604,7 @@ def main():
                 "matrix",
                 "tableEx",
                 786,
-                166,
+                238,
                 470,
                 470,
                 {
@@ -543,7 +623,7 @@ def main():
                 "channel",
                 "clusteredBarChart",
                 24,
-                166,
+                238,
                 738,
                 470,
                 {
@@ -560,7 +640,7 @@ def main():
                 "matrix",
                 "tableEx",
                 786,
-                166,
+                238,
                 470,
                 470,
                 {
@@ -578,7 +658,7 @@ def main():
                 "discount",
                 "slicer",
                 24,
-                166,
+                238,
                 450,
                 180,
                 {
@@ -598,7 +678,7 @@ def main():
                 "ceiling",
                 "card",
                 500,
-                166,
+                238,
                 756,
                 180,
                 {"Values": [projection("fact_sales", "Desconto Máximo para Margem 15%")]},
@@ -609,7 +689,7 @@ def main():
                 "scenarios",
                 "tableEx",
                 24,
-                370,
+                442,
                 1232,
                 266,
                 {
