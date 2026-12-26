@@ -7,7 +7,7 @@
     "width": 756,
     "height": 180,
     "z": 0,
-    "tabOrder": 738
+    "tabOrder": 92
   },
   "visual": {
     "visualType": "card",
@@ -49,6 +49,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Desconto máximo para meta de 15%'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Cartão com o maior desconto que ainda mantém a margem de contribuição em 15%'"
                 }
               }
             }

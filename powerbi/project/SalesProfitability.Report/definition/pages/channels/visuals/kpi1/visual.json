@@ -7,7 +7,7 @@
     "width": 294,
     "height": 120,
     "z": 0,
-    "tabOrder": 428
+    "tabOrder": 96
   },
   "visual": {
     "visualType": "card",
@@ -49,6 +49,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Margem'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Cartão com a margem de contribuição em reais nos filtros selecionados'"
                 }
               }
             }

@@ -7,7 +7,7 @@
     "width": 294,
     "height": 120,
     "z": 0,
-    "tabOrder": 1048
+    "tabOrder": 94
   },
   "visual": {
     "visualType": "card",
@@ -49,6 +49,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Volume Necessário'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Cartão com o aumento de volume necessário para manter a margem atual, ou Inviável quando não há volume que compense o desconto'"
                 }
               }
             }

@@ -7,7 +7,7 @@
     "z": 0,
     "height": 400,
     "width": 470,
-    "tabOrder": 1024
+    "tabOrder": 92
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_channel.channel_name",
               "nativeQueryRef": "channel_name",
-              "active": true
+              "active": true,
+              "displayName": "Canal"
             }
           ]
         },
@@ -67,6 +68,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Contribuição por canal'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Gráfico de barras com a margem de contribuição por canal de venda'"
                 }
               }
             }
