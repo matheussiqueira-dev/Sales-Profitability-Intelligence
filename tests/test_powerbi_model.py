@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.generate_powerbi import MEASURES
+from scripts.generate_powerbi import COLUMN_LABELS, MEASURES
 
 TABLES = Path("powerbi/project/SalesProfitability.SemanticModel/definition/tables")
 REPORT = Path("powerbi/project/SalesProfitability.Report")
@@ -116,3 +116,38 @@ def test_visuals_fit_the_page_without_overlapping(page):
             )
             assert separate, path
         boxes.append(box)
+
+
+def visuals(page):
+    folder = REPORT / f"definition/pages/{page}/visuals"
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("*/visual.json"))]
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_columns_are_shown_with_readable_names(page):
+    for container in visuals(page):
+        for role in container["visual"]["query"]["queryState"].values():
+            for item in role["projections"]:
+                if "Column" in item["field"]:
+                    label = item.get("displayName", item["field"]["Column"]["Property"])
+                    assert label in COLUMN_LABELS.values(), (container["name"], label)
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_every_visual_has_its_own_alternative_text(page):
+    texts = []
+    for container in visuals(page):
+        general = container["visual"]["visualContainerObjects"].get("general")
+        assert general, container["name"]
+        texts.append(literal(general[0]["properties"]["altText"]).strip("'"))
+    assert all(20 <= len(text) <= 250 for text in texts), texts
+    assert len(set(texts)) == len(texts)
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_keyboard_order_follows_the_reading_order(page):
+    positions = [container["position"] for container in visuals(page)]
+    reading = sorted(positions, key=lambda p: (p["y"], p["x"]))
+    # no Power BI o maior tabOrder recebe o foco primeiro
+    tab_orders = [p["tabOrder"] for p in reading]
+    assert tab_orders == sorted(set(tab_orders), reverse=True)

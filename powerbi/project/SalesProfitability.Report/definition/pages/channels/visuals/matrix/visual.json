@@ -7,7 +7,7 @@
     "width": 470,
     "height": 470,
     "z": 0,
-    "tabOrder": 1024
+    "tabOrder": 92
   },
   "visual": {
     "visualType": "tableEx",
@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "dim_channel.channel_name",
-              "nativeQueryRef": "channel_name"
+              "nativeQueryRef": "channel_name",
+              "displayName": "Canal"
             },
             {
               "field": {
@@ -77,6 +78,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Taxas e rentabilidade'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Tabela com custos variáveis e margem percentual por canal de venda'"
                 }
               }
             }

@@ -7,7 +7,7 @@
     "width": 294,
     "height": 120,
     "z": 0,
-    "tabOrder": 118
+    "tabOrder": 97
   },
   "visual": {
     "visualType": "card",
@@ -49,6 +49,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Receita Líquida'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Cartão com a receita líquida no período e nos filtros selecionados'"
                 }
               }
             }

@@ -7,7 +7,7 @@
     "z": 0,
     "height": 400,
     "width": 738,
-    "tabOrder": 262
+    "tabOrder": 93
   },
   "visual": {
     "visualType": "lineChart",
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_date.year_month",
               "nativeQueryRef": "year_month",
-              "active": true
+              "active": true,
+              "displayName": "Mês"
             }
           ]
         },
@@ -81,6 +82,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Receita líquida e contribuição'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Gráfico de linhas com a receita líquida e a margem de contribuição por mês'"
                 }
               }
             }

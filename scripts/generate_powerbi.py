@@ -13,13 +13,12 @@ from src.database.connection import engine_for  # noqa: E402
 
 PROJECT = ROOT / "powerbi/project"
 THEME = "SalesProfitabilityTheme.json"
-# nome, tabela, coluna, rótulo, modo, x, largura, texto alternativo
+# nome, tabela, coluna, modo, x, largura, texto alternativo
 FILTERS = [
     (
         "filter_period",
         "dim_date",
         "full_date",
-        "Período",
         "Between",
         24,
         400,
@@ -29,7 +28,6 @@ FILTERS = [
         "filter_channel",
         "dim_channel",
         "channel_name",
-        "Canal",
         "Dropdown",
         444,
         396,
@@ -39,13 +37,35 @@ FILTERS = [
         "filter_category",
         "dim_product",
         "category",
-        "Categoria",
         "Dropdown",
         860,
         396,
         "Filtro de categoria de produto, com seleção múltipla",
     ),
 ]
+# rótulo exibido nos visuais para cada coluna; o modelo mantém o nome técnico
+COLUMN_LABELS = {
+    "full_date": "Período",
+    "year_month": "Mês",
+    "channel_name": "Canal",
+    "category": "Categoria",
+    "product_name": "Produto",
+    "customer_name": "Cliente",
+    "Value": "Desconto",
+}
+KPI_ALT = {
+    "Receita Líquida": "Cartão com a receita líquida no período e nos filtros selecionados",
+    "Margem": "Cartão com a margem de contribuição em reais nos filtros selecionados",
+    "Margem %": "Cartão com a margem de contribuição como percentual da receita líquida",
+    "Pedidos": "Cartão com a quantidade de pedidos nos filtros selecionados",
+    "Receita Simulada": "Cartão com a receita líquida simulada para o desconto escolhido",
+    "Margem Simulada": "Cartão com a margem de contribuição simulada para o desconto escolhido",
+    "Impacto na Margem": "Cartão com a diferença em reais entre a margem simulada e a margem atual",
+    "Volume Necessário": (
+        "Cartão com o aumento de volume necessário para manter a margem atual, "
+        "ou Inviável quando não há volume que compense o desconto"
+    ),
+}
 MEASURES = {
     "Receita Bruta": "SUM(fact_sales[gross_revenue])",
     "Descontos": "SUM(fact_sales[discount_value])",
@@ -117,6 +137,7 @@ def literal(value):
 
 
 def projection(table, property_name, measure=True):
+    label = {} if measure else {"displayName": COLUMN_LABELS[property_name]}
     return {
         "field": {
             "Measure" if measure else "Column": {
@@ -126,12 +147,18 @@ def projection(table, property_name, measure=True):
         },
         "queryRef": f"{table}.{property_name}",
         "nativeQueryRef": property_name,
+        **label,
     }
+
+
+def tab_order(position):
+    """No Power BI o maior tabOrder recebe o foco primeiro; position 0 é o início da leitura."""
+    return 100 - position
 
 
 def filters(page):
     """Os mesmos três filtros em todas as páginas, sincronizados pelo nome."""
-    for order, (name, table, column, label, mode, x, width, alt) in enumerate(FILTERS):
+    for order, (name, table, column, mode, x, width, alt) in enumerate(FILTERS):
         objects = {"data": [{"properties": {"mode": literal(f"'{mode}'")}}]}
         if mode == "Dropdown":
             objects["selection"] = [{"properties": {"singleSelect": literal("false")}}]
@@ -146,17 +173,13 @@ def filters(page):
                     "width": width,
                     "height": 70,
                     "z": 0,
-                    "tabOrder": order,
+                    "tabOrder": tab_order(order),
                 },
                 "visual": {
                     "visualType": "slicer",
                     "query": {
                         "queryState": {
-                            "Values": {
-                                "projections": [
-                                    projection(table, column, False) | {"displayName": label}
-                                ]
-                            }
+                            "Values": {"projections": [projection(table, column, False)]}
                         }
                     },
                     "objects": objects,
@@ -175,7 +198,7 @@ def filters(page):
         )
 
 
-def visual(page, name, kind, x, y, width, height, roles, title, objects=None):
+def visual(page, name, kind, x, y, width, height, roles, title, order, alt, objects=None):
     write(
         page / "visuals" / name / "visual.json",
         {
@@ -187,7 +210,7 @@ def visual(page, name, kind, x, y, width, height, roles, title, objects=None):
                 "width": width,
                 "height": height,
                 "z": 0,
-                "tabOrder": y + x,
+                "tabOrder": tab_order(order),
             },
             "visual": {
                 "visualType": kind,
@@ -204,7 +227,8 @@ def visual(page, name, kind, x, y, width, height, roles, title, objects=None):
                                 "text": {"expr": {"Literal": {"Value": f"'{title}'"}}},
                             }
                         }
-                    ]
+                    ],
+                    "general": [{"properties": {"altText": literal(f"'{alt}'")}}],
                 },
             },
         },
@@ -542,6 +566,8 @@ def main():
                 120,
                 {"Values": [projection("fact_sales", measure)]},
                 measure,
+                len(FILTERS) + i,
+                KPI_ALT[measure],
             )
         if page_name == "executive":
             visual(
@@ -560,6 +586,8 @@ def main():
                     ],
                 },
                 "Receita líquida e contribuição",
+                7,
+                "Gráfico de linhas com a receita líquida e a margem de contribuição por mês",
             )
             visual(
                 page,
@@ -574,10 +602,17 @@ def main():
                     "Y": [projection("fact_sales", "Margem")],
                 },
                 "Contribuição por canal",
+                8,
+                "Gráfico de barras com a margem de contribuição por canal de venda",
             )
         elif page_name in ("products", "customers"):
             entity = "dim_product" if page_name == "products" else "dim_customer"
             property_name = "product_name" if page_name == "products" else "customer_name"
+            who, size = (
+                ("produto", "a quantidade vendida")
+                if page_name == "products"
+                else ("cliente", "o número de pedidos")
+            )
             visual(
                 page,
                 "quadrant",
@@ -598,6 +633,9 @@ def main():
                     ],
                 },
                 "Receita × margem",
+                7,
+                f"Gráfico de dispersão com receita líquida e margem percentual de cada {who}; "
+                f"o tamanho indica {size}",
             )
             visual(
                 page,
@@ -616,6 +654,8 @@ def main():
                     ]
                 },
                 "Rentabilidade",
+                8,
+                f"Tabela com receita líquida, margem e margem percentual por {who}",
             )
         elif page_name == "channels":
             visual(
@@ -634,6 +674,9 @@ def main():
                     ],
                 },
                 "Receita e contribuição por canal",
+                7,
+                "Gráfico de barras com a receita líquida e a margem "
+                "de contribuição por canal de venda",
             )
             visual(
                 page,
@@ -651,6 +694,8 @@ def main():
                     ]
                 },
                 "Taxas e rentabilidade",
+                8,
+                "Tabela com custos variáveis e margem percentual por canal de venda",
             )
         else:
             visual(
@@ -663,11 +708,12 @@ def main():
                 180,
                 {
                     "Values": [
-                        projection("Desconto Simulado", "Value", False)
-                        | {"displayName": "Desconto"}
+                        projection("Desconto Simulado", "Value", False),
                     ]
                 },
                 "Desconto uniforme: 0–30%",
+                7,
+                "Seletor do desconto uniforme do cenário, de 0% a 30%, com escolha única",
                 {
                     "data": [{"properties": {"mode": literal("'Dropdown'")}}],
                     "selection": [{"properties": {"strictSingleSelect": literal("true")}}],
@@ -683,6 +729,8 @@ def main():
                 180,
                 {"Values": [projection("fact_sales", "Desconto Máximo para Margem 15%")]},
                 "Desconto máximo para meta de 15%",
+                8,
+                "Cartão com o maior desconto que ainda mantém a margem de contribuição em 15%",
             )
             visual(
                 page,
@@ -701,6 +749,9 @@ def main():
                     ]
                 },
                 "Cenário por canal (mix e volume constantes)",
+                9,
+                "Tabela com margem simulada, margem simulada percentual "
+                "e custos variáveis simulados por canal",
             )
     (ROOT / "powerbi/measures.dax").write_text(
         "\n\n".join(f"{name} = {value}" for name, value in MEASURES.items()) + "\n",

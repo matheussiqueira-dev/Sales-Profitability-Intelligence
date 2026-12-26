@@ -7,7 +7,7 @@
     "z": 0,
     "height": 180,
     "width": 450,
-    "tabOrder": 262
+    "tabOrder": 93
   },
   "visual": {
     "visualType": "slicer",
@@ -78,6 +78,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Desconto uniforme: 0–30%'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Seletor do desconto uniforme do cenário, de 0% a 30%, com escolha única'"
                 }
               }
             }

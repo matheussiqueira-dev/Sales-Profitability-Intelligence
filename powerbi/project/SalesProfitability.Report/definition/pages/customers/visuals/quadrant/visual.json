@@ -7,7 +7,7 @@
     "z": 0,
     "height": 470,
     "width": 738,
-    "tabOrder": 262
+    "tabOrder": 93
   },
   "visual": {
     "visualType": "scatterChart",
@@ -28,7 +28,8 @@
               },
               "queryRef": "dim_customer.customer_name",
               "nativeQueryRef": "customer_name",
-              "active": true
+              "active": true,
+              "displayName": "Cliente"
             }
           ]
         },
@@ -104,6 +105,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Receita × margem'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Gráfico de dispersão com receita líquida e margem percentual de cada cliente; o tamanho indica o número de pedidos'"
                 }
               }
             }
