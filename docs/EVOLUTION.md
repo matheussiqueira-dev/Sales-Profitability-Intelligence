@@ -1,6 +1,6 @@
 # Plano de Evolução — Sales-Profitability-Intelligence
 
-> Documento vivo, revisado semanalmente. Última revisão: 2026-12-25.
+> Documento vivo, revisado semanalmente. Última revisão: 2026-12-28.
 > Regra central: nenhuma mudança entra sem estar ligada a um objetivo desta página e sem manter ou melhorar as métricas da seção 2.
 
 ## 1. Identidade do projeto
@@ -13,7 +13,7 @@
   - Power BI PBIP com páginas PBIR e modelo TMDL em `powerbi/project/`;
   - `web/`: Next.js 16.5.3, React 19.3.1, Recharts 3, Tailwind CSS 4.3.5, TypeScript 5.9.3, ESLint 9.39.5 + `eslint-config-next` 16.5.3, Playwright 1.66.0, Prettier 3.10.3; Node 22 no CI e na Vercel (`nodeVersion` 22.x, conferido em 2026-11-30).
 - **Gerenciador de pacotes:** pip com `requirements.lock.txt` (pins exatos; `requirements.txt` com faixas) e npm (`web/package-lock.json`, ranges com `^` no `package.json`).
-- **Deploy:** Vercel, projeto `inteligence-bi`, Root Directory `web`; produção em https://inteligence-bi-tau.vercel.app (README, `docs/web-release.md`). Visibilidade **pública** segundo a API do GitHub em 2026-12-07, 2026-12-14 e 2026-12-21 (as revisões anteriores registravam privado; ver seção 9). CI do GitHub só sob demanda (`workflow_dispatch`) desde 2026-11-06, por decisão FinOps do dono.
+- **Deploy:** Vercel, projeto `inteligence-bi`, Root Directory `web`; produção em https://vendas.matheusdev.tech (smoke de 2026-12-25, B5; o endereço `inteligence-bi-tau.vercel.app` segue no README e em `docs/web-release.md`). Visibilidade **pública** segundo a API do GitHub em 2026-12-07, 2026-12-14, 2026-12-21 e 2026-12-28 (as revisões anteriores registravam privado; ver seção 9). CI do GitHub só sob demanda (`workflow_dispatch`) desde 2026-11-06, por decisão FinOps do dono.
 - **Estrutura:**
   - `src/` — `ingestion`, `validation` (Pandera, qualidade, reconciliação), `transformation` (dimensões, vendas, métricas financeiras), `database` (conexão, loader, lease de sessão), `analytics` (insights, simulador, publicação recuperável, export web), `pipeline.py`;
   - `sql/` — DDL e views analíticas; `scripts/` — gerador de dados, DDL, Power BI, export web, checagens;
@@ -26,21 +26,22 @@
 
 | Verificação | Comando | Resultado | Data |
 | --- | --- | --- | --- |
-| Instalação | `python3.13 -m venv .venv && pip install -r requirements.lock.txt` · `npm ci` (Node 22.23.5, npm 10.9.9; lock atualizado com npm 11.21.3 para preservar os campos `libc`) | PASS · PASS | 2026-12-21 |
-| Lint | `ruff check .` · `ruff format --check .` · `npm run lint` · `npm run format:check` | PASS · PASS (86 arquivos) · PASS · PASS | 2026-12-21 |
-| Typecheck | `npm run typecheck` · `mypy` | PASS · PASS (0 erros em 24 arquivos de `src/`) | 2026-12-21 |
-| Testes | `pytest -m 'not integration' -q -W error::DeprecationWarning` · `RUN_DB_TESTS=1 pytest` | 94 passando / 0 falhando (3.13) · 99 passando com integração em PostgreSQL 16 local descartável (papel com privilégios equivalentes ao do serviço do CI) | 2026-12-21 |
-| Cobertura | `pytest --cov=src` | 85% só com unitários (738 statements, 109 sem cobertura) · 94% com integração (47 sem cobertura) | 2026-12-21 |
-| Checagens de dados | `generate_source_ddl.py --check` | PASS | 2026-12-21 |
-| Testes e2e | `npm run test:e2e` | PASS, 8/8 (desktop + mobile), Google Chrome do sistema via `PLAYWRIGHT_CHANNEL=chrome` e build `next build --webpack` com fontes simuladas | 2026-12-21 |
-| Build | `npm run build` | PASS só com `next build --webpack` + `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` (Google Fonts bloqueado no ambiente); build real a cargo do CI/Vercel | 2026-12-21 |
+| Instalação | `python3.13 -m venv .venv && pip install -r requirements.lock.txt` · `npm ci` (npm 11.21.3) | PASS · PASS; `pip check` limpo | 2026-12-28 |
+| Lint | `ruff check .` · `ruff format --check .` · `npm run lint` · `npm run format:check` | PASS · PASS (86 arquivos) · PASS · PASS | 2026-12-28 |
+| Typecheck | `npm run typecheck` · `mypy` | PASS · PASS (0 erros em 24 arquivos de `src/`) | 2026-12-28 |
+| Testes | `pytest -m 'not integration' -q -W error::DeprecationWarning` · `RUN_DB_TESTS=1 pytest` | 141 passando / 0 falhando (3.13; +47 vindos dos PRs #6–#10 do Power BI) · 146 passando com integração em PostgreSQL 16 local descartável (papel dono do cluster, autenticação `trust`) | 2026-12-28 |
+| Cobertura | `pytest --cov=src` | 85% só com unitários (738 statements, 109 sem cobertura) · 94% com integração (47 sem cobertura) | 2026-12-28 |
+| Checagens de dados | `generate_source_ddl.py --check` · `verify_powerbi.py` | PASS · PASS (`desktop_dax_validation: false`; TMDL e DAX no Desktop ficam a cargo do job Windows e do dono) | 2026-12-28 |
+| Testes e2e | `npm run test:e2e` | PASS, 8/8 (desktop + mobile), Google Chrome do sistema via `PLAYWRIGHT_CHANNEL=chrome` e build `next build --webpack` com fontes simuladas | 2026-12-28 |
+| Build | `npm run build` | PASS só com `next build --webpack` + `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` (Google Fonts bloqueado no ambiente); build real a cargo do CI/Vercel | 2026-12-28 |
 | Acessibilidade | axe-core 4.14.1 (WCAG 2.2 AA + best practices) em `/` e `/methodology`, 320/768/1280 px | 0 violações nas 6 combinações (não remedido neste ciclo) | 2026-11-23 |
 | Lighthouse mobile (local) | Lighthouse 13.6.0 em `next start` local, build com fontes simuladas | `/`: Perf 73 · A11y 100 · BP 96 · SEO 60; `/methodology`: 79 · 100 · 96 · 60 (não remedido neste ciclo) | 2026-11-23 |
-| Vulnerabilidades (audit) | `pip-audit -r requirements.lock.txt` · `npm audit` | Python 0 · web 0 (árvore completa e `--omit=dev`) | 2026-12-21 |
-| CI no GitHub | API do GitHub (status do commit) | workflow só sob demanda, último run em 2026-11-23 (`success`); status do `d0c4dfe` = Vercel `success` | 2026-12-21 |
+| Vulnerabilidades (audit) | `pip-audit -r requirements.lock.txt` · `npm audit` | Python 0 · web 0 (árvore completa e `--omit=dev`) | 2026-12-28 |
+| CI no GitHub | API do GitHub (Actions e status) | workflow só sob demanda; run manual verde em `b905a25` (2026-12-26); status do `509fd01` = Vercel `success`; nenhum PR aberto | 2026-12-28 |
 | Desempenho do pipeline | `python scripts/measure_baseline.py` (40.000 pedidos, 2.000 clientes, 200 produtos, seed 42) | mediana de 3 rodadas (mín–máx): total 91,6 s (71,2–136,6) · carga no banco 55,5 s (40,5–84,1) · lock retido 71,3 s (53,9–99,1) · construção da fato 15,7 s (12,9–28,6) · pico de memória 806 MiB; reconciliação aprovada nas 3 | 2026-12-25 |
 
 Observações:
+- 2026-12-28: suíte verde sem mudança de código; os PRs #6–#10 do dono (Power BI: colunas monetárias em decimal fixo, desconto explícito no simulador, filtros sincronizados, rótulos e ordem de teclado, layout mobile) trouxeram 47 testes unitários novos, com cobertura mantida em 85% / 94%. Nenhum item elegível: os abertos de O1 (B7, B9, B20) e O3 (purga do histórico) dependem de decisão do dono, B19 (O4) exige medição em produção ou no CI, e B16/B27/B31 pertencem a O5, monitorado. `@playwright/test` 1.66.1 também fica fora por O5 estar monitorado. Nenhuma feature: nenhuma aprovada; F4 repetiria em CSV a verificação já entregue pela F6 e F2/F3 dependem da decisão de design pendente.
 - 2026-12-25: primeira medição do pipeline, em contêineres descartáveis (Python 3.13.16 e PostgreSQL 17, digest do CI) no Docker Desktop de uma máquina Windows com 16 CPUs lógicas. A carga (`load_snapshot`) ocupa 57–62% do total e a fato, 17–21%. Tamanhos: fontes 9,07 MB, exports 14,47 MB, snapshot web 63,2 kB em 5 arquivos. A variação entre rodadas é alta e atinge também a geração de dados, que não usa o banco (3,2–7,0 s); usar como ordem de grandeza, não como limiar de regressão. Tempo de build e bytes transferidos pela web não foram medidos.
 - 2026-12-21: release de segurança do Next.js publicado em 2026-12-15 (16.5.2; 5 high e 3 medium) e aplicado no lock pela 16.5.3 (backport de 2026-12-17), fechando B26. A vitrine é estática, sem Server Actions, Route Handlers nem imagens enviadas por terceiros, o que reduz a exposição prática. O `npm audit` abriu com 1 moderate em `semver` (GHSA-rfgr-cjwv-66j6, só dev), corrigido no lock. `@playwright/test` 1.66.1 (17/12) fica para o próximo ciclo. Integração rodada em PostgreSQL 16 local descartável (99/99). Os 5 rascunhos de B2 continuam no índice de um repositório público, sem decisão do dono.
 - 2026-12-14: Next.js 16.5.1 (patch de 2026-12-07) e demais patches dentro dos ranges aplicados só no lock (B28). O release de segurança do Next.js anunciado para 2026-12-15 ainda não saiu nesta revisão (B26 segue aberto). Com `npm` 10 o `npm update` removia os campos `libc` do lock gerado pelo npm 11; a atualização foi refeita com npm 11.21.3, diff só de versões. Integração voltou a rodar fora do CI (99/99). B19 não executado: a meta exige medição em produção ou no CI, `*.vercel.app` está bloqueado no ambiente e o CI é sob demanda. B5 (smoke de produção) não verificável daqui pelo mesmo bloqueio.
@@ -125,6 +126,8 @@ Observações:
 
 | Data | Item | Fonte | Veredito (adotar / avaliar / descartar) | Motivo |
 | --- | --- | --- | --- | --- |
+| 2026-12-28 | Nenhum release de segurança do Next.js após 2026-12-15 | https://nextjs.org/blog/december-2026-security-release | monitorar | Projeto já em 16.5.3 (O1/O3). |
+| 2026-12-28 | Playwright 1.66.1 (patch de 2026-12-17) | https://playwright.dev/docs/release-notes | monitorar | Sem advisory; O5 monitorado, então não gera mudança sozinho. |
 | 2026-12-21 | Release de segurança do Next.js de 2026-12-15 (16.5.2: 5 high, 3 medium) | https://nextjs.org/blog/december-2026-security-release | adotado (`16afcc3`) | Aplicado via 16.5.3 dentro do range; fecha B26 (O1). |
 | 2026-12-21 | GHSA-rfgr-cjwv-66j6 (`semver`, ReDoS em ranges, moderate) | https://github.com/advisories/GHSA-rfgr-cjwv-66j6 | adotado (`5a849e5`) | Transitivo de dev; correção sem major (O3). |
 | 2026-12-21 | Pandera 0.37.1 / `psycopg` 3.3.10 / `mypy` 2.5.0 | https://pypi.org/project/pandera | avaliar (B27 e seção 9) | `pip-audit` 0; Pandera depende da decisão sobre pandas 3.1. |
@@ -199,3 +202,4 @@ Observações:
 | 2026-12-14 | Suíte verde (unitários, integração em PostgreSQL 16 local, e2e 8/8); audit 0 mantido; CI sob demanda, sem run; release de segurança do Next de 15/12 ainda não publicado | `26343ca` chore(web) next 16.5.1 e patches (B28); docs | testes Python 94 (99 com integração) mantidos; cobertura 85% / 94% mantida; e2e 8/8; audit 0 → 0; `npm outdated` sem major 5 → 0 | B26 (patch do Next de 15/12), B2 (decisão de visibilidade), B19 (exige medição em produção/CI), B5. Nenhuma feature neste ciclo (nenhuma aprovada; as propostas dependem de decisões de design pendentes) |
 | 2026-12-21 | Suíte verde (unitários, integração em PostgreSQL 16 local, e2e 8/8); release de segurança do Next publicado; 1 moderate novo (`semver`, só dev); CI sob demanda, sem run; repositório segue público | `5a849e5` fix(web) (semver, B29), `16afcc3` fix(web) next 16.5.3 (B26), `cddfed5` chore(web) (tipos, B30); docs | testes Python 94 (99 com integração) mantidos; cobertura 85% / 94% mantida; e2e 8/8; audit web 1 moderate → 0; `npm outdated` sem major 4 → 1 | B2 (decisão de visibilidade), B19 (exige medição em produção/CI), B5, B27. Nenhuma feature neste ciclo (nenhuma aprovada; o limite foi usado em segurança) |
 | 2026-12-25 | Repositório público com rascunhos versionados; alerta high de runtime em `es-toolkit` 1.52.0 (via Recharts) | `d08e610` build(deps) es-toolkit 1.54.0, `9632482` chore (rascunhos fora do índice, B2); smoke de produção (B5) e primeira medição do pipeline; docs | produção: `/` e `/methodology` 200, rota inexistente 404, CSP, `nosniff`, `Referrer-Policy` e `Permissions-Policy` presentes, sem `X-Powered-By`; `npm audit` 0 e e2e 8/8 (Edge, Node 24) antes do merge; pipeline com mediana de 91,6 s | B31, B19, B27; validação do Power BI Desktop não confirmada. Nenhuma feature neste ciclo |
+| 2026-12-28 | Suíte verde (unitários, integração em PostgreSQL 16 local, e2e 8/8, `verify_powerbi.py`); run manual verde em `b905a25`; Vercel `success`; nenhum PR aberto; repositório segue público | nenhuma mudança de código (nenhum item elegível sem decisão do dono ou medição em produção); docs | testes Python 94 → 141 (146 com integração), vindos dos PRs do Power BI; cobertura 85% / 94% mantida; e2e 8/8; audits 0; `npm outdated` sem major 1 → 1 | decisões da seção 9 (visibilidade/purga, design para B7/B9), B19 (medição em produção/CI). Nenhuma feature neste ciclo |
